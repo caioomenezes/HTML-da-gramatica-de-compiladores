@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grammar Playground</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d0f;
+    --surface: #14141a;
+    --surface2: #1c1c25;
+    --surface3: #22222e;
+    --border: #2a2a3a;
+    --border2: #3a3a50;
+    --accent: #7c6af7;
+    --accent2: #a594ff;
+    --accent-dim: #7c6af720;
+    --green: #3ddc84;
+    --green-dim: #3ddc8420;
+    --red: #ff5f5f;
+    --red-dim: #ff5f5f20;
+    --amber: #ffb347;
+    --amber-dim: #ffb34720;
+    --text: #e8e8f0;
+    --text2: #9090a8;
+    --text3: #606078;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Syne', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 40px 40px;
+    opacity: 0.3;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+
+  /* Header */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    height: 56px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    flex-shrink: 0;
+  }
+
+  .logo {
+    font-family: var(--sans);
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .logo-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 12px var(--accent);
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 99px;
+    border: 1px solid var(--border2);
+    color: var(--text2);
+    background: var(--surface2);
+  }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    padding: 0 24px;
+    gap: 0;
+    flex-shrink: 0;
+  }
+
+  .tab {
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 10px 18px;
+    cursor: pointer;
+    color: var(--text3);
+    border-bottom: 2px solid transparent;
+    transition: all 0.15s;
+    user-select: none;
+    letter-spacing: 0.3px;
+  }
+
+  .tab:hover { color: var(--text2); }
+
+  .tab.active {
+    color: var(--accent2);
+    border-bottom-color: var(--accent);
+  }
+
+  /* Layout */
+  .workspace {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  .workspace.grammar-mode {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .panel {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-right: 1px solid var(--border);
+  }
+
+  .panel:last-child { border-right: none; }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+    flex-shrink: 0;
+    min-height: 38px;
+  }
+
+  .panel-title {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text3);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .panel-actions { display: flex; gap: 6px; align-items: center; }
+
+  .btn {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 4px 12px;
+    border-radius: 4px;
+    border: 1px solid var(--border2);
+    background: var(--surface3);
+    color: var(--text2);
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+
+  .btn:hover { border-color: var(--accent); color: var(--accent2); }
+
+  .btn-primary {
+    background: var(--accent-dim);
+    border-color: var(--accent);
+    color: var(--accent2);
+  }
+
+  .btn-primary:hover {
+    background: var(--accent);
+    color: white;
+  }
+
+  .btn-run {
+    background: var(--green-dim);
+    border-color: var(--green);
+    color: var(--green);
+    font-weight: 600;
+  }
+
+  .btn-run:hover { background: var(--green); color: #000; }
+
+  select {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 4px 8px;
+    border-radius: 4px;
+    border: 1px solid var(--border2);
+    background: var(--surface3);
+    color: var(--text2);
+    cursor: pointer;
+    outline: none;
+  }
+
+  select:focus { border-color: var(--accent); }
+
+  /* Editor */
+  .editor-wrapper {
+    position: relative;
+    flex: 1;
+    overflow: hidden;
+    display: flex;
+  }
+
+  .line-numbers {
+    padding: 14px 0;
+    background: var(--surface2);
+    border-right: 1px solid var(--border);
+    color: var(--text3);
+    font-size: 12px;
+    line-height: 20px;
+    text-align: right;
+    user-select: none;
+    overflow: hidden;
+    min-width: 44px;
+    flex-shrink: 0;
+  }
+
+  .line-numbers span {
+    display: block;
+    padding: 0 10px 0 6px;
+  }
+
+  textarea {
+    flex: 1;
+    padding: 14px;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 20px;
+    background: var(--surface);
+    color: var(--text);
+    border: none;
+    resize: none;
+    outline: none;
+    tab-size: 2;
+    overflow-y: auto;
+  }
+
+  textarea::selection { background: var(--accent-dim); }
+
+  /* Output */
+  .output-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px;
+    font-size: 12px;
+    line-height: 20px;
+    background: var(--surface);
+  }
+
+  .output-line { margin-bottom: 2px; display: flex; align-items: flex-start; gap: 8px; }
+
+  .ok { color: var(--green); }
+  .err { color: var(--red); }
+  .warn { color: var(--amber); }
+  .dim { color: var(--text3); }
+  .tok-type { color: var(--accent2); }
+  .tok-val { color: var(--amber); }
+
+  .separator {
+    font-size: 11px;
+    color: var(--text3);
+    border-top: 1px solid var(--border);
+    padding-top: 8px;
+    margin-top: 8px;
+    margin-bottom: 4px;
+    letter-spacing: 1px;
+  }
+
+  .result-box {
+    margin-top: 10px;
+    padding: 12px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .result-box.ok { background: var(--green-dim); border: 1px solid var(--green); color: var(--green); }
+  .result-box.err { background: var(--red-dim); border: 1px solid var(--red); color: var(--red); }
+
+  /* Status bar */
+  .statusbar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 0 16px;
+    height: 26px;
+    background: var(--surface2);
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--text3);
+    flex-shrink: 0;
+  }
+
+  .statusbar span { display: flex; align-items: center; gap: 5px; }
+
+  .status-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--text3);
+  }
+
+  .status-dot.ok { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .status-dot.err { background: var(--red); box-shadow: 0 0 6px var(--red); }
+
+  /* Grammar editor */
+  .grammar-rule {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin-bottom: 8px;
+    overflow: hidden;
+    transition: border-color 0.15s;
+  }
+
+  .grammar-rule:hover { border-color: var(--border2); }
+  .grammar-rule.active { border-color: var(--accent); }
+
+  .rule-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    background: var(--surface2);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .rule-name {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent2);
+  }
+
+  .rule-body {
+    padding: 10px 12px;
+    background: var(--surface);
+  }
+
+  .rule-textarea {
+    width: 100%;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 18px;
+    background: transparent;
+    color: var(--text);
+    border: none;
+    resize: vertical;
+    outline: none;
+    min-height: 36px;
+  }
+
+  /* Grammar view panels */
+  .grammar-view {
+    display: none;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  .grammar-view.visible {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .grammar-workspace {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  .grammar-editor-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+    background: var(--surface);
+  }
+
+  .quick-add {
+    display: flex;
+    gap: 6px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+  }
+
+  .quick-add input {
+    flex: 1;
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 4px;
+    border: 1px solid var(--border2);
+    background: var(--surface3);
+    color: var(--text);
+    outline: none;
+  }
+
+  .quick-add input:focus { border-color: var(--accent); }
+
+  .keyword-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 10px 12px;
+  }
+
+  .kw-chip {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 3px;
+    background: var(--accent-dim);
+    border: 1px solid var(--accent);
+    color: var(--accent2);
+    cursor: default;
+    font-family: var(--mono);
+  }
+
+  .kw-chip.removable {
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .kw-chip.removable:hover { background: var(--red-dim); border-color: var(--red); color: var(--red); }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--surface); }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text3); }
+
+  .hidden { display: none !important; }
+
+  .run-shortcut {
+    font-size: 10px;
+    color: var(--text3);
+    padding: 2px 6px;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+  }
+
+  .token-grid {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 2px 12px;
+    font-size: 12px;
+  }
+
+  .err-list { list-style: none; }
+  .err-list li {
+    padding: 5px 0;
+    border-bottom: 1px solid var(--border);
+    color: var(--red);
+    font-size: 12px;
+    display: flex;
+    gap: 8px;
+  }
+  .err-list li::before { content: '→'; color: var(--text3); }
+
+  .counter {
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 99px;
+    font-weight: 600;
+  }
+
+  .counter.ok { background: var(--green-dim); color: var(--green); }
+  .counter.err { background: var(--red-dim); color: var(--red); }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header>
+    <div class="logo">
+      <div class="logo-dot"></div>
+      Grammar Playground
+    </div>
+    <div class="header-actions">
+      <span class="badge">BNF Parser</span>
+      <span class="badge" id="tokenCount">0 tokens</span>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('parser')">▶ Parser / Validador</div>
+    <div class="tab" onclick="switchTab('grammar')">✎ Editar Gramática</div>
+    <div class="tab" onclick="switchTab('keywords')">⌘ Palavras-chave</div>
+  </div>
+
+  <!-- PARSER TAB -->
+  <div id="tab-parser" style="display:flex; flex-direction:column; flex:1; overflow:hidden;">
+    <div class="workspace">
+      <!-- Code Editor -->
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">Código Fonte</span>
+          <div class="panel-actions">
+            <select id="examples" onchange="loadExample()">
+              <option value="">— exemplos —</option>
+              <option value="hello">Programa mínimo</option>
+              <option value="var">Declaração de variável</option>
+              <option value="if">if / else</option>
+              <option value="while">while loop</option>
+              <option value="func">Função</option>
+              <option value="for">for loop</option>
+              <option value="print">speyda (print)</option>
+              <option value="array">Array</option>
+              <option value="ternary">Ternário</option>
+              <option value="bad1">❌ Erro: sem missao</option>
+              <option value="bad2">❌ Erro: vírgula faltando</option>
+            </select>
+            <button class="btn" onclick="clearCode()">limpar</button>
+            <button class="btn-run btn" onclick="runParse()">▶ Validar</button>
+            <span class="run-shortcut">Ctrl+Enter</span>
+          </div>
+        </div>
+        <div class="editor-wrapper">
+          <div class="line-numbers" id="lineNums"><span>1</span></div>
+          <textarea id="code" spellcheck="false" placeholder="// escreva o código aqui..." oninput="updateLineNumbers(this)" onkeydown="handleKeydown(event)"></textarea>
+        </div>
+      </div>
+
+      <!-- Output -->
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">Análise</span>
+          <div class="panel-actions">
+            <span class="counter ok hidden" id="okBadge">✓ válido</span>
+            <span class="counter err hidden" id="errBadge">0 erros</span>
+            <button class="btn" onclick="clearOutput()">limpar</button>
+          </div>
+        </div>
+        <div class="output-area" id="output">
+          <div style="color:var(--text3); font-size:12px;">Escreva um programa e clique em ▶ Validar</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="statusbar">
+      <span><div class="status-dot" id="statusDot"></div><span id="statusText">pronto</span></span>
+      <span id="statusErrors"></span>
+      <span style="margin-left:auto;" id="statusTime"></span>
+    </div>
+  </div>
+
+  <!-- GRAMMAR TAB -->
+  <div id="tab-grammar" style="display:none; flex:1; flex-direction:column; overflow:hidden;">
+    <div class="grammar-workspace" style="flex:1; overflow:hidden;">
+
+      <!-- Rule list -->
+      <div class="panel" style="flex-direction:column; display:flex; overflow:hidden;">
+        <div class="panel-header">
+          <span class="panel-title">Regras</span>
+          <div class="panel-actions">
+            <button class="btn btn-primary" onclick="addRule()">+ nova regra</button>
+            <button class="btn" onclick="saveGrammar()">salvar ✓</button>
+          </div>
+        </div>
+        <div class="quick-add">
+          <input type="text" id="newRuleName" placeholder="Nome da regra (ex: EXPR)">
+          <button class="btn btn-primary" onclick="addRuleFromInput()">+</button>
+        </div>
+        <div class="grammar-editor-area" id="ruleList"></div>
+      </div>
+
+      <!-- Grammar preview -->
+      <div class="panel" style="flex-direction:column; display:flex; overflow:hidden;">
+        <div class="panel-header">
+          <span class="panel-title">Gramática Atual (BNF)</span>
+          <div class="panel-actions">
+            <button class="btn" onclick="copyGrammar()">copiar</button>
+          </div>
+        </div>
+        <div class="output-area" id="grammarPreview" style="font-size:12px; white-space:pre; line-height:18px;"></div>
+      </div>
+
+      <!-- Grammar test -->
+      <div class="panel" style="flex-direction:column; display:flex; overflow:hidden;">
+        <div class="panel-header">
+          <span class="panel-title">Testar gramática</span>
+          <div class="panel-actions">
+            <button class="btn-run btn" onclick="runParse(); switchTab('parser')">▶ Validar</button>
+          </div>
+        </div>
+        <div style="flex:1; overflow:hidden; display:flex; flex-direction:column;">
+          <textarea id="grammarTestCode" style="flex:1; padding:14px; font-size:12px; line-height:20px; background:var(--surface); color:var(--text); border:none; resize:none; outline:none;" placeholder="Digite código para testar..."></textarea>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- KEYWORDS TAB -->
+  <div id="tab-keywords" style="display:none; flex:1; flex-direction:column; overflow:hidden;">
+    <div class="workspace">
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">Palavras-chave registradas</span>
+          <div class="panel-actions">
+            <button class="btn btn-primary" onclick="showAddKw()">+ adicionar</button>
+            <button class="btn" onclick="saveKeywords()">salvar ✓</button>
+          </div>
+        </div>
+        <div style="padding:12px; background:var(--surface2); border-bottom:1px solid var(--border);" id="addKwArea" class="hidden">
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="newKw" style="flex:1; font-family:var(--mono); font-size:12px; padding:6px 10px; border-radius:4px; border:1px solid var(--border2); background:var(--surface3); color:var(--text); outline:none;" placeholder="nova palavra-chave">
+            <button class="btn btn-primary" onclick="addKeyword()">adicionar</button>
+            <button class="btn" onclick="hideAddKw()">cancelar</button>
+          </div>
+        </div>
+        <div class="grammar-editor-area">
+          <div class="keyword-list" id="keywordList"></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">Tipos de token</span>
+        </div>
+        <div class="grammar-editor-area" style="font-size:12px; color:var(--text2); line-height:22px;">
+          <div style="margin-bottom:12px;">
+            <div style="color:var(--accent2); font-weight:600; margin-bottom:6px;">Tipos fixos:</div>
+            <div><span style="color:var(--amber);">KW</span> — palavras-chave da gramática</div>
+            <div><span style="color:var(--amber);">ID</span> — identificadores (a-z, A-Z, _, 0-9)</div>
+            <div><span style="color:var(--amber);">INT</span> — inteiros (ex: 42)</div>
+            <div><span style="color:var(--amber);">FLOAT</span> — reais (ex: 3.14)</div>
+            <div><span style="color:var(--amber);">STR</span> — strings entre aspas</div>
+            <div><span style="color:var(--amber);">PUNCT</span> — pontuações (:), :(, virgula…)</div>
+          </div>
+          <div>
+            <div style="color:var(--accent2); font-weight:600; margin-bottom:6px;">Palavras-chave atuais:</div>
+            <div id="kwCount" style="color:var(--text3);">— carregando —</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- end app -->
+
+<script>
+// ─── GRAMMAR STATE ───────────────────────────────────────────────
+let grammarRules = {
+  'START': `{ DECL-STMT | FUNC-DECL | MAIN-DECL }`,
+  'MAIN-DECL': `'missao' STMT-BLOCK`,
+  'FUNC-DECL': `'plano' ID 'BORA' ':)' PARAMS ':(' STMT-BLOCK`,
+  'FUNC-SIGNATURE': `'plano' ID 'BORA' ':)' PARAMS ':(' ','`,
+  'FUNC-CALL': `'!VAMOS!' ID 'BORA' ':)' ARGS ':(:)' ','`,
+  'STMT-BLOCK': `':)' STMTS ':('`,
+  'STMTS': `{ STMT }`,
+  'PARAMS': `[ PARAM { '&' PARAM } ]`,
+  'PARAM': `TYPE ID`,
+  'ARGS': `[ EXPR { '&' EXPR } ]`,
+  'STMT': `NULL-STMT | RETURN-STMT | BREAK-STMT | IF-STMT | WHILE-STMT | FOR-STMT | FOREACH-STMT | DECL-STMT | PRINT-STMT | EXPR-STMT | ASSIGN-STMT`,
+  'NULL-STMT': `','`,
+  'RETURN-STMT': `'TOMA' EXPR ','`,
+  'BREAK-STMT': `'stopa' ','`,
+  'PRINT-STMT': `'speyda' '<' EXPR '>' ','`,
+  'EXPR-STMT': `EXPR ','`,
+  'IF-STMT': `'potato?' EXPR STMT-BLOCK { 'papaya?' EXPR STMT-BLOCK } [ 'bapple' STMT-BLOCK ]`,
+  'WHILE-STMT': `'pwede na' EXPR STMT-BLOCK`,
+  'FOR-STMT': `'kampai' ID 'em' INTEGER '-' INTEGER '-' INTEGER STMT-BLOCK`,
+  'FOREACH-STMT': `'whaaat' ID 'em' VARIABLE STMT-BLOCK`,
+  'DECL-STMT': `VAR-DECL ',' | CONST-DECL ',' | ARRAY-DECL ',' | FUNC-SIGNATURE`,
+  'VAR-DECL': `'para tu' TYPE ID [ 'muack' EXPR ]`,
+  'ASSIGN-STMT': `VARIABLE 'muack' EXPR ','`,
+  'CONST-DECL': `'underwear' TYPE ID 'muack' EXPR`,
+  'ARRAY-DECL': `'tropa' TYPE ID '[' INTEGER ']' [ 'muack' '|' EXPR { '&' EXPR } '|' ]`,
+  'STRUCT-DECL': `'madama' 'gelato' ':)' STRUCT-FIELDS ':(' ID`,
+  'ENUM-DECL': `'hHanadDulsSae' ID ':)' ENUM-FIELDS ':(' ','`,
+  'TYPEDEF-DECL': `'madama' TYPE ID`,
+  'EXPR': `TERNARY-EXPR | LOGIC-EXPR`,
+  'TERNARY-EXPR': `LOGIC-EXPR '?' LOGIC-EXPR ':' LOGIC-EXPR`,
+  'LOGIC-EXPR': `REL-EXPR { LOGIC-OP REL-EXPR } | UNARY-NOT`,
+  'UNARY-NOT': `'tatata' LOGIC-EXPR`,
+  'REL-EXPR': `ADD-EXPR { REL-OP ADD-EXPR }`,
+  'ADD-EXPR': `MUL-EXPR { ADD-OP MUL-EXPR }`,
+  'MUL-EXPR': `UNARY-EXPR { MUL-OP UNARY-EXPR }`,
+  'UNARY-EXPR': `FACTOR | UNARY-INC | UNARY-DEC`,
+  'UNARY-INC': `VARIABLE 'masmas'`,
+  'UNARY-DEC': `VARIABLE 'minusminus'`,
+  'FACTOR': `'<' EXPR '>' | LITERAL | VARIABLE | FUNC-CALL | INPUT-EXPR`,
+  'LITERAL': `INTEGER | FLOAT | STR-CONST | BOOL | NULL-CONST`,
+  'BOOL': `'bananana' | 'bananonina'`,
+  'NULL-CONST': `'noo'`,
+  'TYPE': `'stuart' | 'kevin' | 'bob' | 'wii' | 'wiiii' | 'moodi' | 'blablabla' | ID`,
+  'ADD-OP': `'mas' | 'minus'`,
+  'MUL-OP': `'moltiplicare' | 'paghahati' | 'potensering' | 'resto'`,
+  'REL-OP': `'vector' | 'agnes' | 'margo' | 'edith' | 'el macho' | 'fluffy'`,
+  'LOGIC-OP': `'et' | 'silas' | 'em'`,
+};
+
+let keywords = [
+  'me want banana','plano secreto','!VAMOS!',':(:)','plano','BORA','missao',
+  'para tu','muack','underwear','tropa','madama','gelato','hHanadDulsSae','HanaDulSae',
+  'TOMA','stopa','speyda','potato?','papaya?','bapple','pwede na','kampai','em',
+  'whaaat','masmas','minusminus','tatata','mas','minus','moltiplicare','paghahati',
+  'potensering','resto','vector','agnes','margo','edith','el macho','fluffy',
+  'et','silas','stuart','kevin','bob','wii','wiiii','moodi','blablabla',
+  'bananana','bananonina','noo'
+].sort((a, b) => b.length - a.length);
+
+// ─── EXAMPLES ────────────────────────────────────────────────────
+const EXAMPLES = {
+  hello: `missao :)\n,\n:(`,
+  var: `missao :)\n  para tu stuart x muack 42 ,\n:(`,
+  if: `missao :)\n  para tu stuart x muack 10 ,\n  potato? x :)\n    speyda < x > ,\n  :(\n  bapple :)\n    speyda < 0 > ,\n  :(\n:(`,
+  while: `missao :)\n  para tu stuart i muack 0 ,\n  pwede na i :)\n    speyda < i > ,\n    i muack i mas 1 ,\n  :(\n:(`,
+  func: `plano soma BORA :) stuart a & stuart b :( :)\n  TOMA a mas b ,\n:(\n\nmissao :)\n  para tu stuart r muack !VAMOS! soma BORA :) 1 & 2 :(:) ,\n:(`,
+  for: `missao :)\n  kampai i em 0 - 10 - 1 :)\n    speyda < i > ,\n  :(\n:(`,
+  print: `missao :)\n  speyda < "ola mundo" > ,\n:(`,
+  array: `missao :)\n  tropa stuart nums [ 5 ] muack | 1 & 2 & 3 & 4 & 5 | ,\n:(`,
+  ternary: `missao :)\n  para tu stuart x muack 5 ,\n  para tu bob msg muack x vector 3 ? "grande" : "pequeno" ,\n  speyda < msg > ,\n:(`,
+  bad1: `para tu stuart x muack 1 ,`,
+  bad2: `missao :)\n  para tu stuart x muack 10\n:(`,
+};
+
+// ─── TOKENIZER ───────────────────────────────────────────────────
+function tokenize(src) {
+  const kws = [...keywords].sort((a, b) => b.length - a.length);
+  const tokens = [];
+  let i = 0;
+  while (i < src.length) {
+    if (/\s/.test(src[i])) { i++; continue; }
+    let matched = false;
+    for (const kw of kws) {
+      if (src.startsWith(kw, i)) {
+        const after = src[i + kw.length];
+        if (!after || !/[a-zA-Z0-9_]/.test(after) || /[a-zA-Z0-9_]/.test(kw[kw.length-1]) === false) {
+          tokens.push({ type: 'KW', val: kw, pos: i });
+          i += kw.length;
+          matched = true;
+          break;
+        }
+      }
+    }
+    if (matched) continue;
+
+    if (src[i] === '"') {
+      let j = i + 1;
+      while (j < src.length && src[j] !== '"') j++;
+      tokens.push({ type: 'STR', val: src.slice(i, j + 1), pos: i });
+      i = j + 1;
+      continue;
+    }
+
+    if (/[0-9]/.test(src[i])) {
+      let j = i;
+      while (j < src.length && /[0-9]/.test(src[j])) j++;
+      if (src[j] === '.') {
+        j++;
+        while (j < src.length && /[0-9]/.test(src[j])) j++;
+        tokens.push({ type: 'FLOAT', val: src.slice(i, j), pos: i });
+      } else {
+        tokens.push({ type: 'INT', val: src.slice(i, j), pos: i });
+      }
+      i = j;
+      continue;
+    }
+
+    if (/[a-zA-Z_]/.test(src[i])) {
+      let j = i;
+      while (j < src.length && /[a-zA-Z0-9_]/.test(src[j])) j++;
+      tokens.push({ type: 'ID', val: src.slice(i, j), pos: i });
+      i = j;
+      continue;
+    }
+
+    const puncts = [':(:)', ':)', ':(', '<>', '<', '>', '[', ']', '|', '?', ':', '&', '-', ',', '.', '!', '#', '$', '%', '^', '*', '(', ')', '+', '=', ';', '~', '`'];
+    let pm = false;
+    for (const p of puncts) {
+      if (src.startsWith(p, i)) {
+        tokens.push({ type: 'PUNCT', val: p, pos: i });
+        i += p.length;
+        pm = true;
+        break;
+      }
+    }
+    if (!pm) { tokens.push({ type: 'UNKNOWN', val: src[i], pos: i }); i++; }
+  }
+  return tokens;
+}
+
+// ─── PARSER ──────────────────────────────────────────────────────
+class Parser {
+  constructor(tokens) {
+    this.tokens = tokens;
+    this.pos = 0;
+    this.errors = [];
+  }
+  peek() { return this.tokens[this.pos] || { type: 'EOF', val: 'EOF', pos: -1 }; }
+  consume() { return this.tokens[this.pos++] || { type: 'EOF', val: 'EOF' }; }
+  expect(val) {
+    const t = this.peek();
+    if (t.val === val) { this.consume(); return true; }
+    this.errors.push(`Esperado '${val}', encontrado '${t.val}'${t.pos >= 0 ? ' (pos ' + t.pos + ')' : ''}`);
+    return false;
+  }
+  match(val) { if (this.peek().val === val) { this.consume(); return true; } return false; }
+
+  isType() {
+    const types = ['stuart','kevin','bob','wii','wiiii','moodi','blablabla','gelato','HanaDulSae'];
+    return types.includes(this.peek().val) || this.peek().type === 'ID';
+  }
+  parseType() {
+    if (this.match('gelato') || this.match('HanaDulSae')) { if (this.peek().type === 'ID') this.consume(); return; }
+    this.consume();
+  }
+  parseLiteral() {
+    const t = this.peek();
+    if (['INT','FLOAT','STR'].includes(t.type)) { this.consume(); return true; }
+    if (['bananana','bananonina','noo'].includes(t.val)) { this.consume(); return true; }
+    return false;
+  }
+  parseVariable() {
+    if (this.peek().type !== 'ID') return false;
+    this.consume();
+    while (true) {
+      if (this.match('-|')) { this.parseExpr(); this.expect('|-'); }
+      else if (this.match('.')) { if (this.peek().type !== 'ID') this.errors.push('Esperado ID após "."'); else this.consume(); }
+      else break;
+    }
+    return true;
+  }
+  parseArgs() {
+    if (this.peek().val === ':(:)') return;
+    this.parseExpr();
+    while (this.match('&')) this.parseExpr();
+  }
+  parseFuncCall() {
+    this.expect('!VAMOS!');
+    if (this.peek().type !== 'ID') this.errors.push('Esperado nome de função'); else this.consume();
+    this.expect('BORA'); this.expect(':)');
+    this.parseArgs();
+    this.expect(':(:)');
+  }
+  parseFactor() {
+    const t = this.peek();
+    if (t.val === '<') { this.consume(); this.parseExpr(); this.expect('>'); return; }
+    if (t.val === '!VAMOS!') { this.parseFuncCall(); return; }
+    if (t.val === 'me want banana') { this.consume(); this.expect('<'); this.expect('>'); return; }
+    if (this.parseLiteral()) return;
+    if (t.type === 'ID') { this.parseVariable(); return; }
+    this.errors.push(`Fator inválido: '${t.val}'${t.pos >= 0 ? ' (pos ' + t.pos + ')' : ''}`);
+    this.consume();
+  }
+  parseUnary() {
+    const t = this.peek();
+    if (t.type === 'ID') {
+      const saved = this.pos;
+      this.consume();
+      if (this.peek().val === 'masmas' || this.peek().val === 'minusminus') { this.consume(); return; }
+      this.pos = saved;
+    }
+    this.parseFactor();
+  }
+  parseMul() {
+    this.parseUnary();
+    const ops = ['moltiplicare','paghahati','potensering','resto'];
+    while (ops.includes(this.peek().val)) { this.consume(); this.parseUnary(); }
+  }
+  parseAdd() {
+    this.parseMul();
+    while (this.peek().val === 'mas' || this.peek().val === 'minus') { this.consume(); this.parseMul(); }
+  }
+  parseRel() {
+    this.parseAdd();
+    const ops = ['vector','agnes','margo','edith','el macho','fluffy'];
+    while (ops.includes(this.peek().val)) { this.consume(); this.parseAdd(); }
+  }
+  parseLogic() {
+    if (this.peek().val === 'tatata') { this.consume(); this.parseLogic(); return; }
+    this.parseRel();
+    const ops = ['et','silas','em'];
+    while (ops.includes(this.peek().val)) { this.consume(); this.parseRel(); }
+  }
+  parseExpr() {
+    this.parseLogic();
+    if (this.peek().val === '?') { this.consume(); this.parseLogic(); this.expect(':'); this.parseLogic(); }
+  }
+  parseParams() {
+    if (this.peek().val === ':(') return;
+    if (!this.isType()) return;
+    this.parseType();
+    if (this.peek().type !== 'ID') this.errors.push('Esperado ID no parâmetro'); else this.consume();
+    while (this.match('&')) {
+      this.parseType();
+      if (this.peek().type !== 'ID') this.errors.push('Esperado ID no parâmetro'); else this.consume();
+    }
+  }
+  parseStmtBlock() { this.expect(':)'); this.parseStmts(); this.expect(':('); }
+  parseStmts() {
+    const starters = ['TOMA','stopa','speyda','potato?','pwede na','kampai','whaaat','para tu','underwear','tropa','madama','hHanadDulsSae','plano',','];
+    while (true) {
+      const t = this.peek();
+      if (t.val === ':(' || t.type === 'EOF') break;
+      if (starters.some(s => t.val === s) || t.type === 'ID' || t.val === '!VAMOS!' || t.val === '<') this.parseStmt();
+      else break;
+    }
+  }
+  parseStmt() {
+    const t = this.peek();
+    if (t.val === ',') { this.consume(); return; }
+    if (t.val === 'TOMA') { this.consume(); this.parseExpr(); this.expect(','); return; }
+    if (t.val === 'stopa') { this.consume(); this.expect(','); return; }
+    if (t.val === 'speyda') { this.consume(); this.expect('<'); this.parseExpr(); this.expect('>'); this.expect(','); return; }
+    if (t.val === 'potato?') {
+      this.consume(); this.parseExpr(); this.parseStmtBlock();
+      while (this.peek().val === 'papaya?') { this.consume(); this.parseExpr(); this.parseStmtBlock(); }
+      if (this.match('bapple')) this.parseStmtBlock();
+      return;
+    }
+    if (t.val === 'pwede na') { this.consume(); this.parseExpr(); this.parseStmtBlock(); return; }
+    if (t.val === 'kampai') {
+      this.consume();
+      if (this.peek().type !== 'ID') this.errors.push('Esperado ID no for'); else this.consume();
+      this.expect('em');
+      if (this.peek().type !== 'INT') this.errors.push('Esperado inteiro'); else this.consume();
+      this.expect('-');
+      if (this.peek().type !== 'INT') this.errors.push('Esperado inteiro'); else this.consume();
+      this.expect('-');
+      if (this.peek().type !== 'INT') this.errors.push('Esperado inteiro'); else this.consume();
+      this.parseStmtBlock(); return;
+    }
+    if (t.val === 'whaaat') {
+      this.consume();
+      if (this.peek().type !== 'ID') this.errors.push('Esperado ID no foreach'); else this.consume();
+      this.expect('em'); this.parseVariable(); this.parseStmtBlock(); return;
+    }
+    if (t.val === 'para tu') {
+      this.consume(); this.parseType();
+      if (this.peek().type !== 'ID') this.errors.push('Esperado ID na declaração'); else this.consume();
+      if (this.match('muack')) this.parseExpr();
+      this.expect(','); return;
+    }
+    if (t.val === 'underwear') {
+      this.consume(); this.parseType();
+      if (this.peek().type !== 'ID') this.errors.push('Esperado ID na constante'); else this.consume();
+      this.expect('muack'); this.parseExpr(); return;
+    }
+    if (t.val === 'tropa') {
+      this.consume(); this.parseType();
+      if (this.peek().type !== 'ID') this.errors.push('Esperado ID no array'); else this.consume();
+      this.expect('[');
+      if (this.peek().type !== 'INT') this.errors.push('Esperado inteiro no tamanho'); else this.consume();
+      this.expect(']');
+      if (this.match('muack')) { this.expect('|'); this.parseExpr(); while (this.match('&')) this.parseExpr(); this.expect('|'); }
+      this.expect(','); return;
+    }
+    if (t.val === 'plano') {
+      this.consume();
+      if (this.peek().type !== 'ID') this.errors.push('Esperado nome de função'); else this.consume();
+      this.expect('BORA'); this.expect(':)'); this.parseParams(); this.expect(':('); this.expect(','); return;
+    }
+    if (t.type === 'ID') {
+      const saved = this.pos;
+      this.parseVariable();
+      if (this.match('muack')) { this.parseExpr(); this.expect(','); return; }
+      this.pos = saved;
+    }
+    this.parseExpr(); this.expect(',');
+  }
+  parseStart() {
+    while (this.peek().type !== 'EOF') {
+      const t = this.peek();
+      if (t.val === 'plano') {
+        this.consume();
+        if (this.peek().type !== 'ID') this.errors.push('Esperado nome de função'); else this.consume();
+        this.expect('BORA'); this.expect(':)');
+        this.parseParams(); this.expect(':(');
+        if (this.peek().val === ':)') this.parseStmtBlock(); else this.expect(',');
+      } else if (t.val === 'missao') {
+        this.consume(); this.parseStmtBlock();
+      } else if (['para tu','underwear','tropa','madama','hHanadDulsSae'].includes(t.val)) {
+        this.parseStmt();
+      } else {
+        this.errors.push(`Token inesperado no nível global: '${t.val}'${t.pos >= 0 ? ' (pos ' + t.pos + ')' : ''}`);
+        this.consume();
+      }
+    }
+  }
+}
+
+// ─── PARSE RUNNER ────────────────────────────────────────────────
+function runParse() {
+  const code = document.getElementById('code').value.trim()
+    || document.getElementById('grammarTestCode').value.trim();
+
+  if (!code) return;
+  if (!document.getElementById('code').value.trim() && document.getElementById('grammarTestCode').value.trim()) {
+    document.getElementById('code').value = document.getElementById('grammarTestCode').value;
+    updateLineNumbers(document.getElementById('code'));
+  }
+
+  const t0 = performance.now();
+  const tokens = tokenize(code);
+  const p = new Parser(tokens);
+
+  try { p.parseStart(); } catch(e) { p.errors.push('Erro interno: ' + e.message); }
+
+  const remaining = tokens.slice(p.pos);
+  if (remaining.length > 0 && p.errors.length === 0) {
+    p.errors.push(`Tokens não consumidos a partir de '${remaining[0].val}' (pos ${remaining[0].pos})`);
+  }
+
+  const elapsed = (performance.now() - t0).toFixed(1);
+  renderOutput(tokens, p.errors, elapsed);
+  updateStatus(p.errors, elapsed);
+  document.getElementById('tokenCount').textContent = tokens.length + ' tokens';
+}
+
+function renderOutput(tokens, errors, elapsed) {
+  const out = document.getElementById('output');
+  let html = '';
+
+  html += `<div class="separator">TOKENS (${tokens.length})</div>`;
+  html += '<div class="token-grid">';
+  tokens.slice(0, 50).forEach(t => {
+    html += `<span class="tok-type">${t.type.padEnd(5)}</span><span class="tok-val">${escHtml(JSON.stringify(t.val))}</span>`;
+  });
+  if (tokens.length > 50) html += `<span class="dim" style="grid-column:1/-1;">... e mais ${tokens.length - 50} tokens</span>`;
+  html += '</div>';
+
+  html += `<div class="separator">RESULTADO</div>`;
+  if (errors.length === 0) {
+    html += `<div class="result-box ok">✓ Programa válido! Analisado em ${elapsed}ms</div>`;
+    document.getElementById('okBadge').classList.remove('hidden');
+    document.getElementById('errBadge').classList.add('hidden');
+  } else {
+    html += `<div class="result-box err">✗ ${errors.length} erro(s) encontrado(s)</div>`;
+    html += '<ul class="err-list" style="margin-top:8px;">';
+    errors.forEach(e => { html += `<li>${escHtml(e)}</li>`; });
+    html += '</ul>';
+    document.getElementById('errBadge').textContent = errors.length + ' erro(s)';
+    document.getElementById('errBadge').classList.remove('hidden');
+    document.getElementById('okBadge').classList.add('hidden');
+  }
+
+  out.innerHTML = html;
+}
+
+function updateStatus(errors, elapsed) {
+  const dot = document.getElementById('statusDot');
+  const txt = document.getElementById('statusText');
+  const errs = document.getElementById('statusErrors');
+  const time = document.getElementById('statusTime');
+
+  if (errors.length === 0) {
+    dot.className = 'status-dot ok';
+    txt.textContent = 'válido';
+    errs.textContent = '';
+  } else {
+    dot.className = 'status-dot err';
+    txt.textContent = 'inválido';
+    errs.textContent = errors.length + ' erro(s)';
+  }
+  time.textContent = elapsed + 'ms';
+}
+
+// ─── UI HELPERS ──────────────────────────────────────────────────
+function escHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function switchTab(tab) {
+  ['parser','grammar','keywords'].forEach(t => {
+    document.getElementById('tab-' + t).style.display = 'none';
+    document.querySelectorAll('.tab')[['parser','grammar','keywords'].indexOf(t)].classList.remove('active');
+  });
+  document.getElementById('tab-' + tab).style.display = 'flex';
+  document.querySelectorAll('.tab')[['parser','grammar','keywords'].indexOf(tab)].classList.add('active');
+
+  if (tab === 'grammar') renderGrammar();
+  if (tab === 'keywords') renderKeywords();
+}
+
+function loadExample() {
+  const sel = document.getElementById('examples');
+  if (sel.value && EXAMPLES[sel.value]) {
+    document.getElementById('code').value = EXAMPLES[sel.value];
+    updateLineNumbers(document.getElementById('code'));
+  }
+  sel.value = '';
+}
+
+function clearCode() {
+  document.getElementById('code').value = '';
+  updateLineNumbers(document.getElementById('code'));
+  document.getElementById('output').innerHTML = '<div style="color:var(--text3); font-size:12px;">Escreva um programa e clique em ▶ Validar</div>';
+  document.getElementById('okBadge').classList.add('hidden');
+  document.getElementById('errBadge').classList.add('hidden');
+  document.getElementById('statusDot').className = 'status-dot';
+  document.getElementById('statusText').textContent = 'pronto';
+  document.getElementById('statusErrors').textContent = '';
+  document.getElementById('statusTime').textContent = '';
+  document.getElementById('tokenCount').textContent = '0 tokens';
+}
+
+function clearOutput() {
+  document.getElementById('output').innerHTML = '<div style="color:var(--text3); font-size:12px;">Saída limpa.</div>';
+}
+
+function updateLineNumbers(ta) {
+  const lines = ta.value.split('\n').length;
+  const ln = document.getElementById('lineNums');
+  ln.innerHTML = Array.from({length: lines}, (_, i) => `<span>${i+1}</span>`).join('');
+  ta.addEventListener('scroll', () => { ln.scrollTop = ta.scrollTop; }, { once: true });
+}
+
+function handleKeydown(e) {
+  if (e.key === 'Enter' && e.ctrlKey) { e.preventDefault(); runParse(); }
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    const ta = e.target;
+    const s = ta.selectionStart;
+    ta.value = ta.value.slice(0, s) + '  ' + ta.value.slice(ta.selectionEnd);
+    ta.selectionStart = ta.selectionEnd = s + 2;
+    updateLineNumbers(ta);
+  }
+}
+
+document.getElementById('code').addEventListener('scroll', function() {
+  document.getElementById('lineNums').scrollTop = this.scrollTop;
+});
+
+// ─── GRAMMAR EDITOR ──────────────────────────────────────────────
+function renderGrammar() {
+  const list = document.getElementById('ruleList');
+  list.innerHTML = '';
+
+  Object.entries(grammarRules).forEach(([name, body]) => {
+    const div = document.createElement('div');
+    div.className = 'grammar-rule';
+    div.innerHTML = `
+      <div class="rule-header" onclick="toggleRule(this)">
+        <span class="rule-name">${escHtml(name)}</span>
+        <span style="font-size:11px; color:var(--text3);">▾</span>
+      </div>
+      <div class="rule-body">
+        <textarea class="rule-textarea" data-rule="${escHtml(name)}" oninput="updateRule(this)" rows="2">${escHtml(body)}</textarea>
+        <div style="display:flex; justify-content:flex-end; margin-top:6px; gap:6px;">
+          <button class="btn" style="font-size:10px; padding:2px 8px;" onclick="deleteRule('${escHtml(name)}')">× remover</button>
+        </div>
+      </div>`;
+    list.appendChild(div);
+  });
+
+  updateGrammarPreview();
+}
+
+function toggleRule(header) {
+  const body = header.nextElementSibling;
+  const rule = header.parentElement;
+  const open = body.style.display !== 'none';
+  body.style.display = open ? 'none' : '';
+  header.querySelector('span:last-child').textContent = open ? '▸' : '▾';
+  rule.classList.toggle('active', !open);
+}
+
+function updateRule(ta) {
+  grammarRules[ta.dataset.rule] = ta.value;
+  updateGrammarPreview();
+}
+
+function deleteRule(name) {
+  if (!confirm(`Remover a regra '${name}'?`)) return;
+  delete grammarRules[name];
+  renderGrammar();
+}
+
+function addRule() { addRuleFromInput(); }
+
+function addRuleFromInput() {
+  const inp = document.getElementById('newRuleName');
+  const name = inp.value.trim().toUpperCase();
+  if (!name) { alert('Digite um nome para a regra.'); return; }
+  if (grammarRules[name]) { alert('Regra já existe.'); return; }
+  grammarRules[name] = '/* defina a regra aqui */';
+  inp.value = '';
+  renderGrammar();
+  // scroll to bottom
+  setTimeout(() => {
+    const list = document.getElementById('ruleList');
+    list.scrollTop = list.scrollHeight;
+  }, 50);
+}
+
+function saveGrammar() {
+  updateGrammarPreview();
+  const btn = event.target;
+  btn.textContent = 'salvo ✓';
+  btn.style.color = 'var(--green)';
+  setTimeout(() => { btn.textContent = 'salvar ✓'; btn.style.color = ''; }, 1500);
+}
+
+function updateGrammarPreview() {
+  const preview = document.getElementById('grammarPreview');
+  let text = '';
+  Object.entries(grammarRules).forEach(([name, body]) => {
+    text += `<span style="color:var(--accent2);">${escHtml(name)}</span>`;
+    text += `<span style="color:var(--text3);"> ::= </span>`;
+    text += `<span style="color:var(--text);">${escHtml(body)}</span>\n\n`;
+  });
+  preview.innerHTML = text;
+}
+
+function copyGrammar() {
+  let text = '';
+  Object.entries(grammarRules).forEach(([name, body]) => {
+    text += `${name} ::= ${body}\n\n`;
+  });
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = event.target;
+    btn.textContent = 'copiado ✓';
+    setTimeout(() => { btn.textContent = 'copiar'; }, 1500);
+  });
+}
+
+// ─── KEYWORDS EDITOR ─────────────────────────────────────────────
+function renderKeywords() {
+  const list = document.getElementById('keywordList');
+  list.innerHTML = '';
+  keywords.forEach(kw => {
+    const chip = document.createElement('span');
+    chip.className = 'kw-chip removable';
+    chip.title = 'clique para remover';
+    chip.innerHTML = `${escHtml(kw)} <span style="font-size:10px;">×</span>`;
+    chip.onclick = () => removeKeyword(kw);
+    list.appendChild(chip);
+  });
+  document.getElementById('kwCount').textContent = keywords.length + ' palavras-chave registradas';
+}
+
+function showAddKw() { document.getElementById('addKwArea').classList.remove('hidden'); document.getElementById('newKw').focus(); }
+function hideAddKw() { document.getElementById('addKwArea').classList.add('hidden'); document.getElementById('newKw').value = ''; }
+
+function addKeyword() {
+  const kw = document.getElementById('newKw').value.trim();
+  if (!kw) return;
+  if (keywords.includes(kw)) { alert('Já existe.'); return; }
+  keywords.push(kw);
+  keywords.sort((a, b) => b.length - a.length);
+  hideAddKw();
+  renderKeywords();
+}
+
+function removeKeyword(kw) {
+  if (!confirm(`Remover '${kw}' das palavras-chave?`)) return;
+  keywords = keywords.filter(k => k !== kw);
+  renderKeywords();
+}
+
+function saveKeywords() {
+  keywords.sort((a, b) => b.length - a.length);
+  renderKeywords();
+  const btn = event.target;
+  btn.textContent = 'salvo ✓';
+  btn.style.color = 'var(--green)';
+  setTimeout(() => { btn.textContent = 'salvar ✓'; btn.style.color = ''; }, 1500);
+}
+
+document.getElementById('newKw').addEventListener('keydown', e => { if (e.key === 'Enter') addKeyword(); });
+document.getElementById('newRuleName').addEventListener('keydown', e => { if (e.key === 'Enter') addRuleFromInput(); });
+
+// ─── INIT ────────────────────────────────────────────────────────
+updateLineNumbers(document.getElementById('code'));
+</script>
+</body>
+</html>
